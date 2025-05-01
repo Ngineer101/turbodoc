@@ -44,7 +44,7 @@ export const squareLine = (pointA: { x: number; y: number }, pointB: { x: number
 };
 
 // Choose the connection line style based on configuration
-import { CONNECTION_STYLE, CONNECTION_STYLE_STRAIGHT, ConnectionStyle, Node, NODE_RADIUS } from './types';
+import { Node, NODE_RADIUS } from './types';
 
 // Calculate anchor points for a connection between two nodes
 export const calculateConnectionPoints = (

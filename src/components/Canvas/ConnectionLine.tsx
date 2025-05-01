@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Line, Path } from 'react-konva';
+import { Path } from 'react-konva';
 import { LINE_STROKE_WIDTH, LINE_STROKE_COLOR } from './types';
 
 interface ConnectionLineProps {

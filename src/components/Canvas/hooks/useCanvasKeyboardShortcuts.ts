@@ -41,10 +41,9 @@ export const useCanvasKeyboardShortcuts = (
     nodes?: Record<string, Node>;
     selectedNodeId?: string | null;
     multiSelectedNodeIds?: Set<string>;
-    mode?: InteractionMode;
   } = {}
 ) => {
-  const { nodes, selectedNodeId, multiSelectedNodeIds, mode } = dependencies;
+  const { nodes, selectedNodeId, multiSelectedNodeIds } = dependencies;
   
   // Add a browser check for SSR compatibility
   const [isBrowser, setIsBrowser] = useState(false);
@@ -101,9 +100,6 @@ export const useCanvasKeyboardShortcuts = (
     },
   ];
 
-  // Create a noop handler for SSR
-  const noopHandler = () => {};
-  
   // Calculate if we're in an input (only if in browser)
   const isInputActive = isBrowser && 
     typeof document !== 'undefined' && 

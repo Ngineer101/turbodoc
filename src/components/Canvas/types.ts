@@ -1,5 +1,4 @@
 // Canvas Types and Interfaces
-import Konva from 'konva';
 
 // Type definitions
 export interface Node {

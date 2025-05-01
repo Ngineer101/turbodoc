@@ -10,6 +10,7 @@ export interface Node {
   fill: string;
   width?: number;
   height?: number;
+  rotation?: number;
 }
 
 // Available node shapes

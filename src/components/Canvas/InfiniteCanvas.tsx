@@ -66,7 +66,7 @@ const InfiniteCanvas: React.FC = () => {
       if (!savedData) return false;
 
       const parsedData: DiagramData = JSON.parse(savedData);
-      
+
       // Handle backward compatibility with nodes that don't have shape or fill properties
       const updatedNodes: Record<string, Node> = {};
       Object.entries(parsedData.nodes).forEach(([id, node]) => {
@@ -79,7 +79,7 @@ const InfiniteCanvas: React.FC = () => {
 
       setNodes(updatedNodes);
       setConnections(parsedData.connections || []);
-      
+
       // Restore view state if available
       if (parsedData.viewState) {
         setStageX(parsedData.viewState.x);
@@ -213,9 +213,9 @@ const InfiniteCanvas: React.FC = () => {
         const id = uuidv4();
         setNodes((prevNodes) => ({
           ...prevNodes,
-          [id]: { 
-            x: (pointerPos.x - stageX) / stageScale, 
-            y: (pointerPos.y - stageY) / stageScale, 
+          [id]: {
+            x: (pointerPos.x - stageX) / stageScale,
+            y: (pointerPos.y - stageY) / stageScale,
             label: `Node ${Object.keys(prevNodes).length + 1}`,
             shape: currentNodeShape,
             fill: currentNodeColor
@@ -233,9 +233,9 @@ const InfiniteCanvas: React.FC = () => {
       const id = uuidv4();
       setNodes((prevNodes) => ({
         ...prevNodes,
-        [id]: { 
-          x: (pointerPos.x - stageX) / stageScale, 
-          y: (pointerPos.y - stageY) / stageScale, 
+        [id]: {
+          x: (pointerPos.x - stageX) / stageScale,
+          y: (pointerPos.y - stageY) / stageScale,
           label: `Node ${Object.keys(prevNodes).length + 1}`,
           shape: currentNodeShape,
           fill: currentNodeColor
@@ -583,6 +583,37 @@ const InfiniteCanvas: React.FC = () => {
     setCurrentNodeColor(color);
   }, []);
 
+  // Handle node resize
+  const handleNodeResize = useCallback((id: string, width: number, height: number) => {
+    setNodes((prevNodes) => {
+      if (!prevNodes[id]) return prevNodes;
+
+      return {
+        ...prevNodes,
+        [id]: {
+          ...prevNodes[id],
+          width,
+          height
+        }
+      };
+    });
+  }, []);
+
+  // Handle node rotation
+  const handleNodeRotate = useCallback((id: string, rotation: number) => {
+    setNodes((prevNodes) => {
+      if (!prevNodes[id]) return prevNodes;
+
+      return {
+        ...prevNodes,
+        [id]: {
+          ...prevNodes[id],
+          rotation
+        }
+      };
+    });
+  }, []);
+
   // Render the infinite canvas and UI elements
   return (
     <div onContextMenu={handleContextMenu}>
@@ -639,6 +670,9 @@ const InfiniteCanvas: React.FC = () => {
                 label={node.label}
                 shape={node.shape}
                 fill={node.fill}
+                width={node.width}
+                height={node.height}
+                rotation={node.rotation}
                 isSelected={selectedNodeId === id}
                 isConnectionSource={connectionSourceId === id}
                 onDragMove={handleNodeDragMove}
@@ -646,6 +680,8 @@ const InfiniteCanvas: React.FC = () => {
                 onClick={handleNodeClick}
                 onDoubleClick={handleNodeDoubleClick}
                 onLabelDoubleClick={handleLabelDoubleClick}
+                onResize={handleNodeResize}
+                onRotate={handleNodeRotate}
               />
             );
           })}

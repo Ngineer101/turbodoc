@@ -3,8 +3,10 @@
 import React, { useState } from 'react';
 import { Circle, Group, Text, Rect, Star, RegularPolygon, Transformer } from 'react-konva';
 import Konva from 'konva';
-import { NODE_RADIUS, NODE_STROKE_COLOR, NODE_STROKE_WIDTH, 
-         TEXT_FONT_SIZE, CONNECTION_SOURCE_COLOR, LABEL_OFFSET_Y, NodeShape } from './types';
+import {
+  NODE_RADIUS, NODE_STROKE_COLOR, NODE_STROKE_WIDTH,
+  TEXT_FONT_SIZE, CONNECTION_SOURCE_COLOR, LABEL_OFFSET_Y, NodeShape
+} from './types';
 
 interface CanvasNodeProps {
   id: string;
@@ -18,6 +20,7 @@ interface CanvasNodeProps {
   rotation?: number;
   isSelected: boolean;
   isConnectionSource: boolean;
+  draggable?: boolean;
   onDragMove: (id: string, x: number, y: number) => void;
   onDragEnd: () => void;
   onClick: (id: string) => void;
@@ -39,6 +42,7 @@ const CanvasNode: React.FC<CanvasNodeProps> = ({
   rotation = 0,
   isSelected,
   isConnectionSource,
+  draggable = true,
   onDragMove,
   onDragEnd,
   onClick,
@@ -50,7 +54,7 @@ const CanvasNode: React.FC<CanvasNodeProps> = ({
   // Default sizes if not provided
   const width = customWidth || NODE_RADIUS * 2;
   const height = customHeight || NODE_RADIUS * 2;
-  
+
   // Reference to the shape for the transformer
   const circleRef = React.useRef<Konva.Circle | null>(null);
   const rectRef = React.useRef<Konva.Rect | null>(null);
@@ -58,83 +62,133 @@ const CanvasNode: React.FC<CanvasNodeProps> = ({
   const diamondRef = React.useRef<Konva.RegularPolygon | null>(null);
   const starRef = React.useRef<Konva.Star | null>(null);
   const transformerRef = React.useRef<Konva.Transformer | null>(null);
-  
+
   // Node appearance based on state
-  const strokeColor = isConnectionSource 
+  const strokeColor = isConnectionSource
     ? CONNECTION_SOURCE_COLOR
-    : isSelected 
-      ? 'blue' 
+    : isSelected
+      ? 'blue'
       : NODE_STROKE_COLOR;
-  
+
   const strokeWidth = isSelected || isConnectionSource ? NODE_STROKE_WIDTH * 1.5 : NODE_STROKE_WIDTH;
-  
+
   // Attach transformer when selected
   React.useEffect(() => {
     if (!isSelected || !transformerRef.current) return;
-    
+
     // Determine which ref to use based on shape
     let shapeNode = null;
-    switch(shape) {
+    switch (shape) {
       case 'circle': shapeNode = circleRef.current; break;
       case 'rectangle': shapeNode = rectRef.current; break;
       case 'triangle': shapeNode = triangleRef.current; break;
       case 'diamond': shapeNode = diamondRef.current; break;
       case 'star': shapeNode = starRef.current; break;
     }
-    
+
     if (shapeNode) {
       // Attach transformer to the shape
       transformerRef.current.nodes([shapeNode]);
       transformerRef.current.getLayer()?.batchDraw();
     }
   }, [isSelected, shape]);
-  
+
   // Handler for transform end
   const handleTransformEnd = () => {
-    // Get the active node based on shape type
+    // For rectangle shape, handle it separately since it behaves differently
+    if (shape === 'rectangle' && rectRef.current && onResize) {
+      const rect = rectRef.current;
+      const scaleX = rect.scaleX();
+      const scaleY = rect.scaleY();
+      
+      // Calculate new dimensions based on the original size and scale
+      const newWidth = Math.round(width * scaleX);
+      const newHeight = Math.round(height * scaleY);
+      
+      console.log('Rectangle transform end (BEFORE):', {
+        id,
+        originalWidth: width,
+        originalHeight: height,
+        scaleX,
+        scaleY,
+        newWidth,
+        newHeight
+      });
+      
+      // Reset scale to avoid compound scaling
+      rect.scaleX(1);
+      rect.scaleY(1);
+      
+      // Set the actual size
+      rect.width(newWidth);
+      rect.height(newHeight);
+      
+      // Call the resize handler with the new dimensions
+      onResize(id, newWidth, newHeight);
+      
+      // Force a refresh of the stage
+      const parent = rect.getParent();
+      if (parent) {
+        parent.getStage()?.batchDraw();
+      }
+      
+      console.log('Rectangle transform end (AFTER):', {
+        id,
+        width: rect.width(),
+        height: rect.height(),
+        scaleX: rect.scaleX(),
+        scaleY: rect.scaleY()
+      });
+      
+      // Handle rotation if necessary
+      if (onRotate) {
+        const group = rect.getParent();
+        if (group) {
+          const newRotation = group.rotation();
+          onRotate(id, newRotation);
+        }
+      }
+      
+      return;
+    }
+    
+    // Handle other shapes
     let node = null;
-    switch(shape) {
+    switch (shape) {
       case 'circle': node = circleRef.current; break;
-      case 'rectangle': node = rectRef.current; break;
       case 'triangle': node = triangleRef.current; break;
       case 'diamond': node = diamondRef.current; break;
       case 'star': node = starRef.current; break;
     }
-    
+
     if (!node) return;
-    
+
     // Handle resize if handler provided
     if (onResize) {
       let newWidth, newHeight;
-      
+
       // For circular shapes, we use scaleX to determine the new size uniformly
       if (shape === 'circle' || shape === 'star') {
         newWidth = node.scaleX() * width;
         newHeight = node.scaleY() * height;
-        
+
         // Reset scale to avoid compound scaling
         node.scaleX(1);
         node.scaleY(1);
       } else {
-        // For other shapes, we use width and height directly
-        newWidth = shape === 'rectangle' 
-          ? (node as Konva.Rect).width() 
-          : node.scaleX() * width;
-        newHeight = shape === 'rectangle' 
-          ? (node as Konva.Rect).height() 
-          : node.scaleY() * height;
-          
+        // Other shapes use scale
+        newWidth = node.scaleX() * width;
+        newHeight = node.scaleY() * height;
+        
         // Reset scale for non-rectangle shapes
-        if (shape !== 'rectangle') {
-          node.scaleX(1);
-          node.scaleY(1);
-        }
+        node.scaleX(1);
+        node.scaleY(1);
       }
-      
+
       // Call the resize handler with the new dimensions
       onResize(id, newWidth, newHeight);
     }
-    
+
     // Handle rotation if handler provided
     if (onRotate) {
       // Get rotation from the parent group since that's where rotation is applied
@@ -145,18 +199,19 @@ const CanvasNode: React.FC<CanvasNodeProps> = ({
       }
     }
   };
-  
+
   // Render the appropriate shape based on the shape prop
   const renderShape = () => {
-    switch(shape) {
+    switch (shape) {
       case 'circle':
         return (
           <Circle
             ref={circleRef}
-            radius={width / 2}
+            radius={Math.max(width, height) / 2}
             fill={fill}
             stroke={strokeColor}
             strokeWidth={strokeWidth}
+            perfectDrawEnabled={false}
             draggable={false}
           />
         );
@@ -166,13 +221,14 @@ const CanvasNode: React.FC<CanvasNodeProps> = ({
             ref={rectRef}
             width={width}
             height={height}
-            offsetX={width / 2}
-            offsetY={height / 2}
             fill={fill}
             stroke={strokeColor}
             strokeWidth={strokeWidth}
-            cornerRadius={3}
+            cornerRadius={5}
+            perfectDrawEnabled={false}
             draggable={false}
+            x={0}
+            y={0}
           />
         );
       case 'triangle':
@@ -227,22 +283,31 @@ const CanvasNode: React.FC<CanvasNodeProps> = ({
         );
     }
   };
-  
+
   return (
     <Group
-      draggable
       x={x}
       y={y}
-      rotation={rotation}
+      draggable={draggable}
       onDragMove={(e) => {
+        e.cancelBubble = true; // Stop propagation
         onDragMove(id, e.target.x(), e.target.y());
       }}
       onDragEnd={onDragEnd}
-      onClick={() => onClick(id)}
-      onDblClick={() => onDoubleClick(id)}
+      onClick={(e) => {
+        e.cancelBubble = true; // Stop event propagation
+        onClick(id);
+      }}
+      onDblClick={(e) => {
+        e.cancelBubble = true; // Stop event propagation
+        onDoubleClick(id);
+      }}
+      rotation={rotation}
+      offsetX={shape === 'rectangle' ? width / 2 : 0}
+      offsetY={shape === 'rectangle' ? height / 2 : 0}
     >
       {renderShape()}
-      
+
       <Text
         text={label}
         fontSize={TEXT_FONT_SIZE}
@@ -253,7 +318,7 @@ const CanvasNode: React.FC<CanvasNodeProps> = ({
         offsetX={Math.max(width, NODE_RADIUS * 5) / 2}
         onDblClick={(e) => onLabelDoubleClick(id, e)}
       />
-      
+
       {isSelected && (
         <Transformer
           ref={transformerRef}

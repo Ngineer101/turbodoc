@@ -65,7 +65,7 @@ export type InteractionMode = 'default' | 'add' | 'connect' | 'delete';
 
 // Constants
 export const NODE_RADIUS = 15;
-export const LABEL_OFFSET_Y = 20;
+export const LABEL_OFFSET_Y = 10;
 export const LINE_STROKE_WIDTH = 3;
 export const LINE_STROKE_COLOR = 'black';
 export const NODE_STROKE_COLOR = 'black';

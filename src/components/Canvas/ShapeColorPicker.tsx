@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { NodeShape, NODE_COLORS } from './types';
 
 interface ShapeColorPickerProps {
@@ -17,21 +17,41 @@ const ShapeColorPicker: React.FC<ShapeColorPickerProps> = ({
   onColorSelect
 }) => {
   const shapes: NodeShape[] = ['circle', 'rectangle', 'triangle', 'diamond', 'star'];
-  
+  const [isVisible, setIsVisible] = useState(false);
+
+  // Animation effect when component mounts
+  useEffect(() => {
+    // Small delay before animation starts for better effect
+    const timer = setTimeout(() => {
+      setIsVisible(true);
+    }, 50);
+
+    return () => clearTimeout(timer);
+  }, []);
+
   return (
-    <div className="bg-white rounded-lg shadow-lg p-3 mb-4 fixed right-4 top-16 z-50">
-      <div className="mb-3">
-        <div className="text-sm font-semibold mb-2">Shape</div>
+    <div
+      className={`bg-white rounded-lg shadow-lg p-3 fixed z-40 transition-all duration-300 ease-out ${isVisible ? 'translate-x-0 opacity-100' : 'translate-x-[-30px] opacity-0'
+        }`}
+      style={{
+        left: '85px',
+        top: 'calc(50% - 100px)', // Align with the + button
+        width: '220px',
+        borderRadius: '8px',
+        boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
+      }}
+    >
+      <div className="mb-4">
+        <div className="text-sm font-bold mb-2 text-gray-800 border-b pb-1 border-gray-200">Shape</div>
         <div className="flex space-x-2">
           {shapes.map((shape) => (
             <button
               key={shape}
               onClick={() => onShapeSelect(shape)}
-              className={`w-8 h-8 flex items-center justify-center border ${
-                selectedShape === shape 
-                  ? 'border-blue-500 bg-blue-50' 
+              className={`w-8 h-8 flex items-center justify-center border ${selectedShape === shape
+                  ? 'border-blue-500 bg-blue-50'
                   : 'border-gray-300 hover:bg-gray-50'
-              } rounded-md transition-colors`}
+                } rounded-md transition-colors`}
               title={shape.charAt(0).toUpperCase() + shape.slice(1)}
             >
               <ShapeIcon shape={shape} />
@@ -39,23 +59,34 @@ const ShapeColorPicker: React.FC<ShapeColorPickerProps> = ({
           ))}
         </div>
       </div>
-      
+
       <div>
-        <div className="text-sm font-semibold mb-2">Color</div>
+        <div className="text-sm font-bold mb-2 text-gray-800 border-b pb-1 border-gray-200">Color</div>
         <div className="flex flex-wrap gap-2">
           {NODE_COLORS.map((color) => (
             <button
               key={color}
               onClick={() => onColorSelect(color)}
-              className={`w-6 h-6 rounded-full ${
-                selectedColor === color ? 'ring-2 ring-blue-500' : ''
-              }`}
+              className={`w-6 h-6 rounded-full ${selectedColor === color ? 'ring-2 ring-blue-500' : ''
+                }`}
               style={{ backgroundColor: color }}
               title={color}
             />
           ))}
         </div>
       </div>
+
+      {/* Add a visual connection to the + button */}
+      <div
+        className="absolute left-[-10px] top-[40px]"
+        style={{
+          width: 0,
+          height: 0,
+          borderTop: '8px solid transparent',
+          borderBottom: '8px solid transparent',
+          borderRight: '10px solid white'
+        }}
+      />
     </div>
   );
 };

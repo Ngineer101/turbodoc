@@ -1,13 +1,13 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Stage, Layer, Rect } from 'react-konva';
+import { Stage, Layer } from 'react-konva';
 import Konva from 'konva';
 import { v4 as uuidv4 } from 'uuid';
 import { useHotkeys } from 'react-hotkeys-hook';
 import {
   Node, Connection, DraggedNodePosition, EditingLabel, InteractionMode,
-  NODE_RADIUS, DiagramData, STORAGE_KEY, NodeShape, DEFAULT_NODE_SHAPE, DEFAULT_NODE_FILL, NODE_COLORS
+  NODE_RADIUS, DiagramData, STORAGE_KEY, NodeShape, DEFAULT_NODE_SHAPE, DEFAULT_NODE_FILL
 } from './types';
 import { connectionLine, calculateConnectionPoints } from './utils';
 import EditableLabel from './EditableLabel';
@@ -301,7 +301,6 @@ const InfiniteCanvas: React.FC = () => {
     nodes,
     selectedNodeId,
     multiSelectedNodeIds,
-    mode: interactionMode
   });
 
   // Initialize canvas size after mounting (client-side only)
@@ -374,10 +373,10 @@ const InfiniteCanvas: React.FC = () => {
   useEffect(() => {
     // Skip initial render or if we're in middle of another operation
     if (Object.keys(nodes).length === 0 || draggedNodePositions.length > 0) return;
-    
+
     // Create a deep copy of nodes to ensure all properties are explicitly set
     const nodesToSave = { ...nodes };
-    
+
     // Ensure width, height and rotation are explicitly set for ALL nodes
     Object.entries(nodesToSave).forEach(([id, node]) => {
       // Make sure there are never any undefined values
@@ -385,7 +384,7 @@ const InfiniteCanvas: React.FC = () => {
       if (node.height === undefined) nodesToSave[id] = { ...nodesToSave[id], height: NODE_RADIUS * 2 };
       if (node.rotation === undefined) nodesToSave[id] = { ...nodesToSave[id], rotation: 0 };
     });
-    
+
     // Direct save to localStorage
     if (typeof window !== 'undefined') {
       try {
@@ -399,7 +398,7 @@ const InfiniteCanvas: React.FC = () => {
           },
           lastModified: Date.now()
         };
-        
+
         localStorage.setItem(STORAGE_KEY, JSON.stringify(diagramData));
         console.log('Saved diagram state after nodes changed:', Object.keys(nodesToSave).length);
       } catch (error) {
@@ -485,7 +484,7 @@ const InfiniteCanvas: React.FC = () => {
   }, [editingLabel, interactionMode, stageX, stageY, stageScale, currentNodeShape, currentNodeColor]);
 
   // Handle Stage Mouse Move - For canvas dragging
-  const handleStageMouseMove = useCallback((e: Konva.KonvaEventObject<MouseEvent>) => {
+  const handleStageMouseMove = useCallback(() => {
     if (!isCanvasDragging || !lastPointerPosition) return;
 
     const stage = stageRef.current;
@@ -686,7 +685,6 @@ const InfiniteCanvas: React.FC = () => {
     const stageInstance = stageRef.current;
     if (!stageInstance) return;
 
-    const stage = stageInstance.getStage();
     const position = {
       x: (node.x * stageScale) + stageX,
       y: (node.y * stageScale) + NODE_RADIUS + stageY
@@ -833,11 +831,11 @@ const InfiniteCanvas: React.FC = () => {
   // Handle node resize with immediate localStorage update
   const handleNodeResize = useCallback((id: string, width: number, height: number) => {
     console.log('handleNodeResize called:', { id, width, height });
-    
+
     // Update node state
     setNodes(prevNodes => {
       if (!prevNodes[id]) return prevNodes;
-      
+
       // Create updated node and store in a variable for immediate saving
       const updatedNodes = {
         ...prevNodes,
@@ -847,7 +845,7 @@ const InfiniteCanvas: React.FC = () => {
           height
         }
       };
-      
+
       // IMPORTANT: Save immediately to localStorage before React batches updates
       try {
         const diagramData = {
@@ -860,7 +858,7 @@ const InfiniteCanvas: React.FC = () => {
           },
           lastModified: Date.now()
         };
-        
+
         // Direct localStorage save without going through the debounced function
         if (typeof window !== 'undefined') {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(diagramData));
@@ -872,7 +870,7 @@ const InfiniteCanvas: React.FC = () => {
       } catch (error) {
         console.error('Error saving after resize:', error);
       }
-      
+
       return updatedNodes;
     });
   }, [connections, stageX, stageY, stageScale]);
@@ -882,7 +880,7 @@ const InfiniteCanvas: React.FC = () => {
     // Update node state
     setNodes(prevNodes => {
       if (!prevNodes[id]) return prevNodes;
-      
+
       // Create updated nodes and store in a variable for immediate saving
       const updatedNodes = {
         ...prevNodes,
@@ -891,7 +889,7 @@ const InfiniteCanvas: React.FC = () => {
           rotation
         }
       };
-      
+
       // IMPORTANT: Save immediately to localStorage before React batches updates
       try {
         const diagramData = {
@@ -904,7 +902,7 @@ const InfiniteCanvas: React.FC = () => {
           },
           lastModified: Date.now()
         };
-        
+
         // Direct localStorage save without going through the debounced function
         if (typeof window !== 'undefined') {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(diagramData));
@@ -916,7 +914,7 @@ const InfiniteCanvas: React.FC = () => {
       } catch (error) {
         console.error('Error saving after rotation:', error);
       }
-      
+
       return updatedNodes;
     });
   }, [connections, stageX, stageY, stageScale]);
